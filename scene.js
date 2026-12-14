@@ -68,7 +68,42 @@ const cam=new T.PerspectiveCamera(58,1,.03,80),renderer=new T.WebGLRenderer({ant
 let controls=new OrbitControls(cam,renderer.domElement);controls.maxPolarAngle=1.555;controls.minDistance=.7;controls.maxDistance=24
 function draw(){roof.visible=cam.position.y<3.1;renderer.render(s,cam)}
 controls.addEventListener('change',draw)
-function view(i){let k=Math.max(1,.57/cam.aspect);cam.position.set(...[[1.05,1.35,5.35],[4*k,6*k,8*k],[0,9*k,.01],[2.53,1.55,2.84]][i]);controls.target.set(...[[.41,1.42,-.87],[0,.85,0],[0,0,0],[2.91,1.85,-1.46]][i]);controls.update();draw();document.querySelectorAll('button').forEach((e,j)=>e.className=i===j?'on':'')}
+function view(i){let k=Math.max(1,.57/cam.aspect);cam.position.set(...[[1.05,1.35,5.35],[4*k,6*k,8*k],[0,9*k,.01],[2.53,1.55,2.84]][i]);controls.target.set(...[[.41,1.42,-.87],[0,.85,0],[0,0,0],[2.91,1.85,-1.46]][i]);controls.update();draw();if(document.querySelector('.pin'))place();document.querySelectorAll('nav button').forEach((e,j)=>e.className=i===j?'on':'')}
 onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.7?93:62;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);view(0)};onresize()
-document.querySelectorAll('button').forEach((e,i)=>e.onclick=()=>view(i))
+document.querySelectorAll('nav button').forEach((e,i)=>e.onclick=()=>view(i))
 window.model=room
+const spots=[
+['畫作牆',3.5,[1.42,2.16,-.15],[1.42,1.85,1.19]],
+['天窗走廊',2.5,[2.96,1.62,-2.69],[2.51,1.52,1.65]],
+['窗邊座位',9.4,[2.5,.63,2.12],[1.34,1.46,.79]]]
+const el=id=>document.getElementById(id),dlg=document.querySelector('dialog'),img=el('photo')
+let current=0,startX
+function show(n){
+ current=(n+spots.length)%spots.length
+ const [name,t]=spots[current]
+ el('title').textContent='0'+(current+1)+' / 03　'+name
+ img.alt=name;img.src='shot'+t+'.jpg'
+ if(!dlg.open)dlg.showModal()
+}
+el('photos').onclick=()=>show(current)
+el('exit').onclick=()=>dlg.close()
+el('prev').onclick=()=>show(current-1)
+el('next').onclick=()=>show(current+1)
+img.ontouchstart=e=>startX=e.touches[0].clientX
+img.ontouchend=e=>{let dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>36)show(current-Math.sign(dx))}
+dlg.onkeydown=e=>{if(e.key==='ArrowRight')show(current+1);if(e.key==='ArrowLeft')show(current-1)}
+el('go').onclick=()=>{
+ dlg.close();cam.position.set(...spots[current][3]);controls.target.set(...spots[current][2])
+ document.querySelectorAll('nav button').forEach(b=>b.className='')
+ controls.update();draw();place()
+}
+const pins=spots.map(([name],i)=>{
+ const p=document.createElement('button');p.className='pin';p.textContent='0'+(i+1);p.setAttribute('aria-label',name+'實景');p.onclick=()=>show(i);document.body.append(p);return p})
+function place(){
+ const used=[]
+ pins.forEach((p,i)=>{
+ const v=new T.Vector3(...spots[i][2]).project(cam),x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2
+ p.hidden=v.z>1||v.z< -1||x<23||x>innerWidth-23||y<90||y>innerHeight-108||used.some(([a,b])=>Math.hypot(x-a,y-b)<51)
+ if(!p.hidden){used.push([x,y]);p.style.left=x+'px';p.style.top=y+'px'}
+ })}
+controls.addEventListener('change',place);addEventListener('resize',place);place()

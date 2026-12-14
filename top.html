@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>弧光 · Lounge</title><style>body{margin:0;overflow:hidden;font:14px system-ui;color:#fff}header,nav{position:fixed;left:50%;transform:translateX(-50%);background:#231f1ddd;border-radius:30px;padding:7px;white-space:nowrap}header{top:5%;padding:12px 21px;letter-spacing:2px;font-size:12px}nav{bottom:6%}button{padding:12px 16px;border:none;border-radius:24px;color:white;background:none;font:inherit}.on{background:#b74c32}
+header{display:flex;align-items:center;gap:12px;top:4%;padding:6px 6px 6px 18px;letter-spacing:1px}
+button{cursor:pointer;touch-action:manipulation}
+#photos,#go{background:#f8e8d6;color:#44271f;font-weight:bold}
+.pin{position:fixed;transform:translate(-50%,-50%);width:40px;height:40px;padding:0;border:2px solid white;background:#b4432b;box-shadow:0 0 0 6px #ffffff52,0 4px 12px #0004;font-weight:bold}
+header,nav{z-index:2}
+dialog{color:white;background:#201e1b;border:0;padding:0;border-radius:22px;width:min(92vw,440px);box-shadow:0 20px 80px #0006}
+dialog::backdrop{background:#13110fd6}
+section{display:flex;align-items:center;justify-content:space-between;padding:8px 12px}
+#photo{display:block;width:100%;height:min(64dvh,650px);object-fit:contain;background:#121110;touch-action:pan-y}
+#title{font-size:16px;letter-spacing:2px;padding-left:8px}
+dialog button:not(#go){font-size:20px;background:#ffffff13}
+@media(max-height:500px){#photo{height:55dvh}header{top:2%}nav{bottom:2%}}
+</style><body><header>弧光　/　點數字看實景<button id="photos">實景相簿</button></header>
+<nav><button>室內</button><button>全景</button><button>俯視</button><button>天窗</button></nav>
+<dialog aria-labelledby="title"><section><strong id="title"></strong><button aria-label="關閉" id="exit">×</button></section><img id="photo"><section><button aria-label="上一張" id="prev">←</button><button id="go">看這裡的 3D</button><button aria-label="下一張" id="next">→</button></section></dialog><script>
