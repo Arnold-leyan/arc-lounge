@@ -144,8 +144,9 @@ for(let n=0;n<5;n++){
 group=room
 let active=false,score,hp,elapsed,last,cd,immune,pressed=false,keys={},dx=0,dz=0,raf,queued=false
 const hud=el('hud'),pad=el('pad'),hit=el('hit'),pos=cat.position,clamp=T.MathUtils.clamp
+const gameCam=cam.clone()
 function sizeGame(){
- cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.7?78:62;cam.updateProjectionMatrix()
+ gameCam.aspect=innerWidth/innerHeight;gameCam.fov=gameCam.aspect<.7?78:62;gameCam.updateProjectionMatrix()
  renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
 }
 function steer(e){
@@ -173,13 +174,13 @@ const barriers=[[-.82,.35,1.54,.64],[-.88,-.74,1.32,.51],[-2.99,-.25,.76,.54],[-
 function free(x,z){return Math.abs(x)<3.68&&Math.abs(z)<2.61&&!barriers.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)}
 const ray=new T.Raycaster,covered=[]
 function follow(){
- cam.position.set(pos.x,2.25,pos.z+2.12);cam.lookAt(pos.x,.55,pos.z-.52)
+ gameCam.position.set(pos.x,2.25,pos.z+2.12);gameCam.lookAt(pos.x,.55,pos.z-.52)
  for(let o of covered)o.visible=true
  covered.length=0
  const target=pos.clone();target.y=.37
- ray.set(cam.position,target.clone().sub(cam.position).normalize());ray.far=cam.position.distanceTo(target)
+ ray.set(gameCam.position,target.clone().sub(gameCam.position).normalize());ray.far=gameCam.position.distanceTo(target)
  for(let {object} of ray.intersectObjects(room.children,false)){covered.push(object);object.visible=false}
- roof.visible=false;renderer.render(s,cam)
+ roof.visible=false;renderer.render(s,gameCam)
 }
 function loop(now){
  if(!active)return
@@ -223,6 +224,5 @@ function start(){
 el('play').onclick=el('again').onclick=start
 el('quit').onclick=()=>{
  active=arena.visible=false;cancelAnimationFrame(raf);document.body.classList.remove('playing')
- covered.forEach(o=>o.visible=true);covered.length=0;controls.enabled=true;renderer.shadowMap.autoUpdate=true;renderer.setPixelRatio(Math.min(devicePixelRatio,2));onresize()
+ covered.forEach(o=>o.visible=true);covered.length=0;controls.enabled=true;renderer.shadowMap.autoUpdate=true;renderer.setPixelRatio(Math.min(devicePixelRatio,2));cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.7?93:62;renderer.setSize(innerWidth,innerHeight);cam.updateProjectionMatrix();draw();place()
 }
-if(location.hash==='#game')start()
