@@ -11,6 +11,27 @@ section{display:flex;align-items:center;justify-content:space-between;padding:8p
 #title{font-size:16px;letter-spacing:2px;padding-left:8px}
 dialog button:not(#go){font-size:20px;background:#ffffff13}
 @media(max-height:500px){#photo{height:55dvh}header{top:2%}nav{bottom:2%}}
+#play,#hud{position:fixed;z-index:4;touch-action:none;user-select:none;-webkit-user-select:none}
+#play{top:calc(4% + 65px);left:50%;transform:translateX(-50%);background:#ffe37a;color:#281824;font-weight:900;box-shadow:0 4px #a25229;white-space:nowrap}
+#hud{inset:0;display:none;background:radial-gradient(transparent 55%,#10133555);font-weight:bold}
+.playing #hud{display:block}.playing :is(nav,header,.pin,#play){display:none}
+#bar,#hint,#result{position:absolute;left:50%;transform:translateX(-50%);background:#16162aed;border-radius:28px;white-space:nowrap}
+#bar{top:5%;padding:5px 6px 5px 17px;display:flex;align-items:center;gap:15px;font-variant-numeric:tabular-nums}
+#life{color:#ff687e}#count{color:#ffe37a}#quit{background:#ffffff24}
+#hint{top:calc(5% + 62px);padding:9px 16px;font-size:13px}
+#pad,#hit{position:absolute;bottom:8%;border-radius:50%;display:grid;place-items:center;border:2px solid #ffffff96;box-shadow:0 5px 20px #0003}
+#pad{left:7%;width:112px;height:112px;background:#15193466}
+#nub{width:52px;height:52px;border-radius:50%;background:#ffffffe6;box-shadow:0 4px 10px #0003}
+#hit{right:8%;width:94px;height:94px;background:#ffcf52;color:#341e17;font-size:21px;font-weight:900;box-shadow:0 6px #ad5126}
+#hit:active{transform:translateY(5px);box-shadow:none}
+#result{top:46%;transform:translate(-50%,-50%);text-align:center;padding:25px 38px}
+#again{background:#ffcf52;color:#231825;font-weight:bold;margin-top:16px}
+#hud.ouch{box-shadow:inset 0 0 60px #ff325d}
 </style><body><header>弧光　/　點數字看實景<button id="photos">實景相簿</button></header>
+<button id="play">⚡ 蚊怪大作戰　開始遊戲</button>
+<div id="hud"><div id="bar"><span id="life"></span><span id="count"></span><span id="time"></span><button id="quit">回導覽</button></div>
+<div id="hint">左手移動・右手連斬｜擊退 12 隻蚊怪</div>
+<div id="pad"><div id="nub"></div></div><button id="hit">揮砍</button>
+<div id="result" hidden><h2 id="out"></h2><div id="record"></div><button id="again">再玩一次</button></div></div>
 <nav><button>室內</button><button>全景</button><button>俯視</button><button>天窗</button></nav>
 <dialog aria-labelledby="title"><section><strong id="title"></strong><button aria-label="關閉" id="exit">×</button></section><img id="photo"><section><button aria-label="上一張" id="prev">←</button><button id="go">看這裡的 3D</button><button aria-label="下一張" id="next">→</button></section></dialog><script>

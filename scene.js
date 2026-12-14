@@ -69,7 +69,7 @@ let controls=new OrbitControls(cam,renderer.domElement);controls.maxPolarAngle=1
 function draw(){roof.visible=cam.position.y<3.1;renderer.render(s,cam)}
 controls.addEventListener('change',draw)
 function view(i){let k=Math.max(1,.57/cam.aspect);cam.position.set(...[[1.05,1.35,5.35],[4*k,6*k,8*k],[0,9*k,.01],[2.53,1.55,2.84]][i]);controls.target.set(...[[.41,1.42,-.87],[0,.85,0],[0,0,0],[2.91,1.85,-1.46]][i]);controls.update();draw();if(document.querySelector('.pin'))place();document.querySelectorAll('nav button').forEach((e,j)=>e.className=i===j?'on':'')}
-onresize=()=>{cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.7?93:62;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);view(0)};onresize()
+onresize=()=>{if(document.body.classList.contains("playing")){sizeGame();return}cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.7?93:62;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);view(0)};onresize()
 document.querySelectorAll('nav button').forEach((e,i)=>e.onclick=()=>view(i))
 window.model=room
 const spots=[
@@ -107,3 +107,122 @@ function place(){
  if(!p.hidden){used.push([x,y]);p.style.left=x+'px';p.style.top=y+'px'}
  })}
 controls.addEventListener('change',place);addEventListener('resize',place);place()
+
+// Arcade layer, separate from the tour and its downloadable models.
+const arena=new T.Group,cat=new T.Group,navy=0x20243f,gold=0xffac28
+s.add(arena);arena.add(cat);arena.visible=false;group=cat
+mesh(sphere,0x12858b,0,.31,0,.17,.21,.14)
+mesh(sphere,gold,0,.61,0,.238,.209,.21)
+const feet=[]
+for(let a of [-1,1]){
+ mesh(new T.ConeGeometry(.103,.21,5),gold,a*.15,.797,0).rotation.z=-a*.24
+ mesh(sphere,navy,a*.086,.62,-.19,.026,.038,.017)
+ mesh(sphere,gold,a*.177,.32,0,.064,.096,.063)
+ feet.push(mesh(sphere,navy,a*.086,.089,0,.08,.09,.11))
+ b(a*.075,.64,.202,.024,.087,.012,0xad4a21)
+}
+cy(0,.447,0,.176,.07,0xee3844)
+b(-.06,.34,.169,.089,.23,.03,0xef3142).rotation.z=-.35
+mesh(sphere,iv,0,.554,-.184,.08,.045,.032)
+const pulse=new T.Mesh(new T.RingGeometry(.87,1,56),new T.MeshBasicMaterial({color:0x53ffec,side:T.DoubleSide,transparent:true,depthWrite:false}))
+pulse.rotation.x=-Math.PI/2;pulse.position.y=.42;cat.add(pulse)
+const swipe=new T.Group;cat.add(swipe);group=swipe;mesh(sphere,0x54ffeb,.23,.42,-.39,.051,.054,.29);mesh(sphere,iv,.23,.42,-.4,.055,.058,.218)
+const bugs=[]
+for(let n=0;n<5;n++){
+ let bug=new T.Group;arena.add(bug);group=bug;bugs.push(bug)
+ mesh(sphere,navy,0,0,0,.119,.12,.22)
+ mesh(sphere,0xf6bb22,0,0,-.08,.123,.118,.066)
+ mesh(sphere,navy,0,.024,.15,.146,.131,.114)
+ const wings=bug.userData.wings=[]
+ for(let a of [-1,1]){
+ mesh(sphere,0xff174e,a*.078,.055,.231,.056,.062,.042)
+ wings.push(mesh(sphere,0x92f8ff,a*.18,.127,-.03,.19,.021,.075))
+ for(let i=-1;i<=1;i++)b(.116*a,-.105,i*.082,.015,.22,.016,navy).rotation.z=a*.7
+ }
+ b(0,-.009,.351,.019,.02,.21,navy)
+}
+group=room
+let active=false,score,hp,elapsed,last,cd,immune,pressed=false,keys={},dx=0,dz=0,raf,queued=false
+const hud=el('hud'),pad=el('pad'),hit=el('hit'),pos=cat.position,clamp=T.MathUtils.clamp
+function sizeGame(){
+ cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.7?78:62;cam.updateProjectionMatrix()
+ renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
+}
+function steer(e){
+ let rect=pad.getBoundingClientRect(),x=e.clientX-rect.left-58,z=e.clientY-rect.top-58,f=Math.max(36,Math.hypot(x,z))
+ dx=x/f;dz=z/f;el('nub').style.transform='translate('+dx*32+'px,'+dz*32+'px)'
+}
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);steer(e)}
+pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))steer(e)}
+function resetPad(){dx=dz=0;el('nub').style.transform=''}
+pad.onlostpointercapture=resetPad
+hit.onpointerdown=e=>{hit.setPointerCapture(e.pointerId);pressed=queued=true}
+hit.onlostpointercapture=()=>pressed=false
+hud.oncontextmenu=e=>e.preventDefault()
+onkeydown=e=>{if(active){keys[e.code]=true;if(e.code==='Space')e.preventDefault()}}
+onkeyup=e=>delete keys[e.code]
+onblur=()=>{keys={};pressed=queued=false;resetPad()}
+function spawn(m,i){
+ let x,z
+ do{x=Math.random()*6.8-3.4;z=Math.random()*4.6-2.3}while(Math.hypot(x-pos.x,z-pos.z)<2.2||(x>.48&&x<2.35&&z<0&&z> -1.1))
+ if(i===0){x=-.89;z=.49}
+ if(i===1){x=.51;z=.33}
+ m.position.set(x,.87,z);m.visible=true;m.userData.delay=0
+}
+const barriers=[[-.82,.35,1.54,.64],[-.88,-.74,1.32,.51],[-2.99,-.25,.76,.54],[-2.46,-1.52,.75,.53],[1.42,-.52,.84,.46],[1.51,.22,.82,.38],[-3,1.6,1.01,.74],[2.52,2.28,1.41,.55],[3.53,1.26,.37,.38],[2.6,-.2,.34,.34],[-.32,1.36,.37,.37],[.38,1.36,.37,.37],[-.93,-1.65,.45,.45],[.47,-.77,.45,.45]]
+function free(x,z){return Math.abs(x)<3.68&&Math.abs(z)<2.61&&!barriers.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)}
+const ray=new T.Raycaster,covered=[]
+function follow(){
+ cam.position.set(pos.x,2.25,pos.z+2.12);cam.lookAt(pos.x,.55,pos.z-.52)
+ for(let o of covered)o.visible=true
+ covered.length=0
+ const target=pos.clone();target.y=.37
+ ray.set(cam.position,target.clone().sub(cam.position).normalize());ray.far=cam.position.distanceTo(target)
+ for(let {object} of ray.intersectObjects(room.children,false)){covered.push(object);object.visible=false}
+ roof.visible=false;renderer.render(s,cam)
+}
+function loop(now){
+ if(!active)return
+ let dt=Math.min(.1,(now-last)/1000);last=now;elapsed+=dt;cd-=dt;immune-=dt
+ let x=dx+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),z=dz+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp))
+ let step=dt*2.2/Math.max(1,Math.hypot(x,z))
+ if(free(pos.x+x*step,pos.z))pos.x+=x*step
+ if(free(pos.x,pos.z+z*step))pos.z+=z*step
+ if(x||z)cat.rotation.y=Math.atan2(-x,-z)
+ feet.forEach((m,i)=>m.position.z=x||z?Math.sin(elapsed*16+i*Math.PI)*.092:0)
+ let strike=cd<=0&&(pressed||queued||keys.Space)
+ if(strike){cd=.55;queued=false}
+ swipe.rotation.y=cd>.24?(.55-cd)*20:0
+ pulse.visible=cd>.24;pulse.scale.setScalar(.18+(.55-cd)*3.6);pulse.material.opacity=Math.max(0,(cd-.24)*3.3)
+ bugs.forEach((m,i)=>{
+ if(!m.visible){if((m.userData.delay-=dt)<=0)spawn(m);return}
+ let q=m.position,a=pos.x-q.x,b=pos.z-q.z,d=Math.hypot(a,b)
+ m.rotation.y=Math.atan2(a,b)
+ q.y=.83+.093*Math.sin(elapsed*5+i)
+ m.userData.wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*Math.sin(now*.042)*.8)
+ if(strike&&d<1.28){score++;m.visible=false;m.userData.delay=1;return}
+ if(d<.36&&immune<=0){hp--;immune=1.35;spawn(m);return}
+ if(d>.28){let f=dt*(.36+score*.025+i*.035)/d;q.x+=a*f;q.z+=b*f}
+ })
+ hud.classList.toggle('ouch',immune>1)
+ el('life').textContent='♥'.repeat(hp)+'♡'.repeat(5-hp)
+ el('count').textContent=Math.min(12,score)+' / 12';el('time').textContent=Math.max(0,Math.ceil(45-elapsed))+'s'
+ el('hint').hidden=elapsed>4
+ follow()
+ if(score>=12||hp<=0||elapsed>=45){
+ active=false;el('result').hidden=false;el('out').textContent=score>=12?'休息區守住了！':hp<=0?'被叮滿頭包！':'時間到！'
+ el('record').textContent='擊退 '+Math.min(12,score)+' 隻 ｜ '+elapsed.toFixed(1)+' 秒';return}
+ raf=requestAnimationFrame(loop)
+}
+function start(){
+ cancelAnimationFrame(raf);document.body.classList.add('playing');controls.enabled=false
+ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
+ sizeGame();arena.visible=active=true;el('result').hidden=true;onblur()
+ score=elapsed=immune=cd=0;hp=5;pos.set(-.65,0,2.14);cat.rotation.y=0;bugs.forEach(spawn);last=performance.now();loop(last)
+}
+el('play').onclick=el('again').onclick=start
+el('quit').onclick=()=>{
+ active=arena.visible=false;cancelAnimationFrame(raf);document.body.classList.remove('playing')
+ covered.forEach(o=>o.visible=true);covered.length=0;controls.enabled=true;renderer.shadowMap.autoUpdate=true;renderer.setPixelRatio(Math.min(devicePixelRatio,2));onresize()
+}
+if(location.hash==='#game')start()
